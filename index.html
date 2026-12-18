@@ -328,10 +328,19 @@ function safeCamera(a,b){
  let distance=Math.hypot(...sub(b,a));if(t<1)t=Math.max(0,t-.075/Math.max(.01,distance));
  return {p:a.map((x,k)=>x+(b[k]-x)*t),t,distance:distance*t};
 }
+let clearSince=null;
+function tourAvatarVisible(sep){
+ // Hide immediately for clearance. Ignore short openings between obstacles.
+ if(!showAvatar(sep)){clearSince=null;return false;}
+ if(avatarShown)return true;
+ let now=performance.now();
+ if(clearSince===null)clearSince=now;
+ return now-clearSince>=500;
+}
 function showAvatar(sep){
  return viewMode==='follow' && sep>(avatarShown ? .96 : 1.18);
 }
-function resetFollow(){avatarShown=false;followPose=null;avatarFacing=camera.yaw;prevPlayer=null;walkAmount=0;dirty=true;}
+function resetFollow(){clearSince=null;avatarShown=false;followPose=null;avatarFacing=camera.yaw;prevPlayer=null;walkAmount=0;dirty=true;}
 function setViewMode(mode){viewMode=mode;resetFollow();$('perspective').textContent=mode==='follow'?'Follow':mode==='wide'?'Room':'Eye';$('perspective').setAttribute('aria-label','Perspective: '+(mode==='follow'?'Follow person':mode==='wide'?'Wide room view':'First person')+'. Tap to change');$('perspective').setAttribute('aria-pressed',mode==='eye'?'false':'true');$('crosshair').style.opacity=mode==='eye'?'1':'0';notify(mode==='follow'?'Follow the walking person':mode==='wide'?'Wider room view · without avatar':'First-person view',1.4);}
 // Tour camera: a single trailing axis, continuously compressed by obstacles.
 // No side-to-side switching or binary jump from follow to eye.
@@ -366,7 +375,7 @@ function tourRenderEye(dt){
  }
  let p=followPose,sep=Math.hypot(...sub(p,a)),look=[a[0]+Math.sin(camera.yaw+scan)*3.2,a[1]+.03+camera.pitch*3.2,a[2]+Math.cos(camera.yaw+scan)*3.2];
  renderEye={x:p[0],y:p[1],z:p[2],yaw:Math.atan2(look[0]-p[0],look[2]-p[2]),pitch:Math.atan2(look[1]-p[1],Math.hypot(look[0]-p[0],look[2]-p[2]))};
- avatarShown=showAvatar(sep);return renderEye;
+ avatarShown=tourAvatarVisible(sep);return renderEye;
 }
 function calcRenderEye(dt=.035,immediate=false){
  if(tour)return tourRenderEye(dt);
@@ -385,7 +394,7 @@ function calcRenderEye(dt=.035,immediate=false){
   followPose=safeCamera(a,candidate).p;
  }
  let sep=Math.hypot(...sub(followPose,a));
- if(sep<.65){renderEye={...camera};return renderEye;}
+ if(sep<.65){avatarShown=false;renderEye={...camera};return renderEye;}
  let p=followPose,goal=[a[0]+f[0]*2.10,targetY,a[2]+f[2]*2.10],dx=goal[0]-p[0],dy=goal[1]-p[1],dz=goal[2]-p[2];
  renderEye={x:p[0],y:p[1],z:p[2],yaw:Math.atan2(dx,dz),pitch:Math.atan2(dy,Math.hypot(dx,dz))};
  avatarShown=showAvatar(sep);return renderEye;
