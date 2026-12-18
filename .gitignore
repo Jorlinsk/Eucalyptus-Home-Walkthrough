@@ -1,0 +1,7 @@
+.viewer/
+private/
+*.MOV
+*.mov
+*.pdf
+*.zip
+.DS_Store
