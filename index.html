@@ -84,6 +84,10 @@ float shadowFactor(vec3 p,vec3 n){
  float v=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec3 z=texture2D(uShadowMap,st.xy+vec2(float(i),float(j))*uShadowTexel*1.7).rgb;float d=dot(z,vec3(1.,1./255.,1./65025.));v+=step(st.z-.0019,d);}
  return v/9.;
 }
+float floorBox(vec2 p,vec2 c,vec2 r,float fade){
+ vec2 q=max(abs(p-c)-r,vec2(0.));
+ return 1.-smoothstep(0.,fade,length(q));
+}
 void main(){
  vec3 n=normalize(vNorm),e=normalize(uEye-vPos),col=vCol;float a=1.,rough=.86,metal=0.,em=0.;
  vec2 uv=abs(n.y)>.65?vPos.xz:(abs(n.x)>.55?vPos.zy:vPos.xy);
@@ -128,25 +132,65 @@ void main(){
  else if(id>17.5&&id<18.5){slot=6.;strength=.35;texuv=uv*1.7;}
  else if(id>18.5&&id<19.5){slot=2.;strength=.42;texuv=uv*4.0;}
  if(em<.01&&id<13.5||id>16.5){float t=materialSample(slot,texuv);col*=1.+(t-.5)*strength;}
- // Illumination includes static occlusion, visible-window sky contribution and local lamps.
+ // Architectural lighting pilot: actual ground-floor openings and modeled luminaires.
+ // The baked visibility field remains authoritative for daylight and the global sun.
  float sky=mix(vLight.x,vLight.x*.13,uEvening);float warm=vLight.y*mix(.43,1.12,uEvening);
- float hemi=.81+.19*max(0.,n.y);float sun=shadowFactor(vPos,n)*max(0.,dot(n,uSunDir))*(1.-uEvening);vec3 illum=(vec3(.51,.465,.425)*mix(1.,.55,uEvening)+sky*vec3(1.02,1.07,1.14)+warm*vec3(1.03,.85,.66))*hemi+sun*vec3(.92,.77,.55);
- // Diffuse spill from the two arched library strips and the linen pendant.
- if(vPos.y>0.&&vPos.y<3.01&&vPos.z>5.45&&vPos.x<4.6){
- vec3 dp=vPos-vec3(2.645,2.25,clamp(vPos.z,6.62,7.74));
- illum+=vec3(1.,.53,.21)*(.25+.75*max(0.,dot(n,normalize(-dp))))*.49/(.24+dot(dp,dp));
- if(vPos.x>0.&&vPos.x<1.65){
- float dz=min(abs(vPos.z-6.62),abs(vPos.z-8.82));
- float h=vPos.y-1.99;
- float arch=abs(length(vec2(dz,max(h,0.)))-.475);
- float strip=exp(-5.*length(vec2(arch,vPos.x-.36)));
- float shelf=exp(-7.*abs(mod(vPos.y-.745,.4)-.2))*step(dz,.51)*step(vPos.y,2.17)*exp(-4.*abs(vPos.x-.3));
- illum+=vec3(1.,.44,.13)*(strip*3.1+shelf*2.6)*smoothstep(.75,.89,vPos.y);
- }}
+ float hemi=.81+.19*max(0.,n.y);float sun=shadowFactor(vPos,n)*max(0.,dot(n,uSunDir))*(1.-uEvening);
+ vec3 ambient=(vec3(.51,.465,.425)*mix(1.,.55,uEvening)+sky*vec3(1.02,1.07,1.14)+warm*vec3(1.03,.85,.66))*hemi;
+ vec3 direct=sun*vec3(.92,.77,.55),localSpill=vec3(0.);
+ // Ground floor only. Smooth bounded spill, not additional surveyed light sources.
+ bool ground=vPos.y>=-.005&&vPos.y<3.01&&vPos.x>=0.&&vPos.x<7.52&&vPos.z>=0.&&vPos.z<9.46;
+ if(ground){
+  // Warm-neutral bounced daylight; keep unlit corners and contact shadows.
+  ambient*=mix(vec3(.90,.84,.76),vec3(.91,.82,.70),uEvening);
+  ambient+=vec3(.25,.22,.17)*sky*(.55+.45*max(0.,-n.y));
+  if(vPos.z<4.35){
+   float kitchenFade=1.-smoothstep(3.35,4.35,vPos.z);
+   // Continuous LED strips are modeled at y=1.60, z=.31, in two cabinet runs.
+   // Distance to the horizontal segments avoids illuminating through the window.
+   vec3 d1=vec3(clamp(vPos.x,.71,1.42),1.60,.32)-vPos;
+   vec3 d2=vec3(clamp(vPos.x,3.68,5.38),1.60,.32)-vPos;
+   vec3 dl=dot(d1,d1)<dot(d2,d2)?d1:d2;
+   float d2l=dot(dl,dl);
+   float stripMask=(1.-smoothstep(1.51,1.67,vPos.y))*smoothstep(.015,.045,vPos.z)*(1.-smoothstep(.58,1.05,vPos.z))*smoothstep(.83,.94,vPos.y)*max(max(0.,n.z),max(0.,n.y))*(1.-smoothstep(.14,.60,abs(dl.x)));
+   localSpill+=vec3(1.,.78,.51)*stripMask*(.18+.82*max(0.,dot(n,dl)*inversesqrt(max(.01,d2l))))*mix(.29,.47,uEvening)/(.15+d2l);
+   // Broad warm pool below the two kitchen pendants and a softer ceiling bounce.
+   vec3 d=vec3(clamp(vPos.x,2.48,3.66),2.07,2.13)-vPos;
+   float ds=dot(d,d);
+   localSpill+=vec3(1.,.83,.60)*(.24+.76*max(0.,dot(n,d)*inversesqrt(max(.02,ds))))*kitchenFade*mix(.22,.38,uEvening)/(.52+ds);
+  }
+  if(vPos.z>5.05&&vPos.x<5.2){
+   float diningFade=smoothstep(5.05,5.65,vPos.z)*(1.-smoothstep(4.4,5.2,vPos.x));
+   // Linen suspension: diffuse low-frequency pool, including warm ceiling wash.
+   vec3 dp=vec3(2.645,2.25,clamp(vPos.z,6.62,7.74))-vPos;
+   float ds=dot(dp,dp);
+   localSpill+=vec3(1.,.75,.49)*(.25+.75*max(0.,dot(n,dp)*inversesqrt(max(.02,ds))))*diningFade*mix(.64,.82,uEvening)/(.40+ds);
+   if(vPos.x<1.65){
+    float dz=min(abs(vPos.z-6.62),abs(vPos.z-8.82));
+    float h=vPos.y-1.99;
+    float arch=abs(length(vec2(dz,max(h,0.)))-.475);
+    float strip=exp(-5.*length(vec2(arch,vPos.x-.36)));
+    float shelf=exp(-7.*abs(mod(vPos.y-.745,.4)-.2))*step(dz,.51)*step(vPos.y,2.17)*exp(-4.*abs(vPos.x-.3));
+    // Keep the LED warm ivory rather than overly saturated orange.
+    ambient+=vec3(1.,.62,.32)*(strip*2.4+shelf*1.9)*diningFade*smoothstep(.75,.89,vPos.y);
+   }
+  }
+ }
  float spec=pow(max(0.,dot(n,normalize(e+normalize(vec3(-.43,.83,-.33))))),mix(58.,8.,rough));
  float grazing=1.-clamp(dot(n,e),0.,1.);
  float rim=grazing*grazing*grazing*grazing;
- vec3 linear=pow(max(col,vec3(0.001)),vec3(2.2))*illum*max(.16,vAO*vAO);
+ float contact=max(.16,vAO*vAO);
+ // Direct light is less attenuated by ambient occlusion; still retain contact at furniture feet.
+ vec3 illum=(ambient+direct)*contact+localSpill*mix(contact,vAO,.30);
+ vec3 linear=pow(max(col,vec3(0.001)),vec3(2.2))*illum;
+ // Grounded floor shadows under the actual modeled table and sectional.
+ // Applied to tile/rug only, with soft distance falloff; no new geometry or texture.
+ if(ground&&vPos.y<.065&&n.y>.85&&((id>.5&&id<1.5)||(id>11.5&&id<12.5))&&vPos.z>5.05){
+  float underTable=.13*floorBox(vPos.xz,vec2(2.65,7.175),vec2(.52,1.425),.55);
+  float support=.15*max(floorBox(vPos.xz,vec2(2.65,6.085),vec2(.41,.085),.22),floorBox(vPos.xz,vec2(2.65,8.265),vec2(.41,.085),.22));
+  float sofa=.23*max(floorBox(vPos.xz,vec2(7.035,7.19),vec2(.485,1.65),.27),floorBox(vPos.xz,vec2(5.825,6.01),vec2(.725,.47),.27));
+  linear*=1.-max(underTable+support,sofa);
+ }
  linear+=spec*(1.-rough)*(.12+metal*.31)*(sky+.12+sun*.6)+rim*metal*.07;
  if(uPerson.w>.5&&n.y>.65&&abs(vPos.y-uPerson.y)<.15){vec2 d=(vPos.xz-uPerson.xz)/vec2(.37,.28);float sh=exp(-dot(d,d)*1.45);linear*=1.-.40*sh;} 
  // Directional window catchlight on glossy stone and tile; broad, low-intensity reflection.
@@ -157,6 +201,12 @@ void main(){
   if(polished){
    float catchLight=pow(max(0.,dot(reflect(-e,n),normalize(vec3(.15,.31,.94)))),28.);
    linear+=catchLight*(1.-rough)*mix(.08,.03,uEvening);
+   // A broad, low-amplitude reflection of the real kitchen window.
+   if(ground&&vPos.z<3.75){
+    vec3 windowRay=normalize(vec3(2.55,1.625,-.1)-vPos);
+    float windowLobe=pow(max(0.,dot(reflect(-e,n),windowRay)),8.);
+    linear+=vec3(1.,.95,.83)*windowLobe*(1.-rough)*min(sky,.7)*.075;
+   }
   }
  }
  // Keep the original midtones. Above .75, approach white with matching slope.
