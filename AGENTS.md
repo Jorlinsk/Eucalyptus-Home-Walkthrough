@@ -6,4 +6,6 @@ Use viewer.cjs extract, build and check as documented. Never print the entire in
 
 ## Checkpoint
 
-V07 viewer on the V06 scene. Next review covers material reflections, highlight compression and tour camera behavior. Verify the math and test the rendered viewer before publishing. Device performance requires real device measurements.
+Viewer commit 845d13b on the V06 scene adds grazing reflections, a highlight shoulder above mapped .75, avatar hysteresis and eased tour movement. Build and check passed. Kitchen to Dining & library simulation finished in 515 frames at 60 Hz with no repeated visibility switches on either version. This route did not reproduce flicker.
+
+Pending visual checks against the parent viewer on desktop and iPhone Safari. Compare Kitchen and Dining & library room poses in eye mode with yaw offsets +.35 and +.45 radians respectively and pitch -.18, day and evening. Check bright trim, wood, floor sheen and doorway approaches. No device performance measurements yet.
