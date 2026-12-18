@@ -144,14 +144,27 @@ void main(){
  illum+=vec3(1.,.44,.13)*(strip*3.1+shelf*2.6)*smoothstep(.75,.89,vPos.y);
  }}
  float spec=pow(max(0.,dot(n,normalize(e+normalize(vec3(-.43,.83,-.33))))),mix(58.,8.,rough));
- float rim=pow(1.-max(0.,dot(n,e)),4.);
+ float grazing=1.-clamp(dot(n,e),0.,1.);
+ float rim=grazing*grazing*grazing*grazing;
  vec3 linear=pow(max(col,vec3(0.001)),vec3(2.2))*illum*max(.16,vAO*vAO);
  linear+=spec*(1.-rough)*(.12+metal*.31)*(sky+.12+sun*.6)+rim*metal*.07;
  if(uPerson.w>.5&&n.y>.65&&abs(vPos.y-uPerson.y)<.15){vec2 d=(vPos.xz-uPerson.xz)/vec2(.37,.28);float sh=exp(-dot(d,d)*1.45);linear*=1.-.40*sh;} 
  // Directional window catchlight on glossy stone and tile; broad, low-intensity reflection.
- float reflection=pow(max(0.,dot(reflect(-e,n),normalize(vec3(.15,.31,.94)))),10.);
- if(id>.5&&id<1.5||id>4.5&&id<5.5||id>17.5&&id<18.5)linear+=reflection*sky*.035*(1.-rough);
- vec3 outcol=pow(max(linear/(1.+.30*linear),vec3(0.)),vec3(.4545));
+ // Restrict grazing highlights to tile, stone and finished wood.
+ bool polished=(id>.5&&id<1.5)||(id>4.5&&id<5.5)||(id>16.5&&id<18.5);
+ if(polished||(id>1.5&&id<2.5)||(id>9.5&&id<10.5)){
+  linear+=rim*grazing*(1.-rough*.85)*mix(.06,.021,uEvening);
+  if(polished){
+   float catchLight=pow(max(0.,dot(reflect(-e,n),normalize(vec3(.15,.31,.94)))),28.);
+   linear+=catchLight*(1.-rough)*mix(.08,.03,uEvening);
+  }
+ }
+ // Keep the original midtones. Above .75, approach white with matching slope.
+ vec3 mapped=max(linear,vec3(0.));
+ mapped=mapped/(1.+.30*mapped);
+ vec3 excess=max(mapped-.75,vec3(0.));
+ mapped=min(mapped,vec3(.75))+excess/(1.+4.*excess);
+ vec3 outcol=pow(mapped,vec3(.4545));
  outcol=mix(outcol,col,em);
  if(id>5.5&&id<6.5)outcol=vec3(1.,.89,.71);
  float fog=clamp((length(vPos-uEye)-16.)/40.,0.,.5);outcol=mix(outcol,mix(vec3(.81,.85,.86),vec3(.27,.34,.44),uEvening),fog);
@@ -315,14 +328,19 @@ function safeCamera(a,b){
  let distance=Math.hypot(...sub(b,a));if(t<1)t=Math.max(0,t-.075/Math.max(.01,distance));
  return {p:a.map((x,k)=>x+(b[k]-x)*t),t,distance:distance*t};
 }
-function resetFollow(){followPose=null;avatarFacing=camera.yaw;prevPlayer=null;walkAmount=0;dirty=true;}
+function showAvatar(sep){
+ return viewMode==='follow' && sep>(avatarShown ? .96 : 1.18);
+}
+function resetFollow(){avatarShown=false;followPose=null;avatarFacing=camera.yaw;prevPlayer=null;walkAmount=0;dirty=true;}
 function setViewMode(mode){viewMode=mode;resetFollow();$('perspective').textContent=mode==='follow'?'Follow':mode==='wide'?'Room':'Eye';$('perspective').setAttribute('aria-label','Perspective: '+(mode==='follow'?'Follow person':mode==='wide'?'Wide room view':'First person')+'. Tap to change');$('perspective').setAttribute('aria-pressed',mode==='eye'?'false':'true');$('crosshair').style.opacity=mode==='eye'?'1':'0';notify(mode==='follow'?'Follow the walking person':mode==='wide'?'Wider room view · without avatar':'First-person view',1.4);}
 // Tour camera: a single trailing axis, continuously compressed by obstacles.
 // No side-to-side switching or binary jump from follow to eye.
 function tourRenderEye(dt){
  let a=[camera.x,camera.y-.03,camera.z],f=[Math.sin(camera.yaw),0,Math.cos(camera.yaw)];
- let scan=tour.arrivedAt&&!walking?Math.sin(Math.PI*2*clamp((performance.now()-tour.arrivedAt-1350)/4400,0,1))*0.19:0;
- avatarShown=false;
+ let elapsed=tour.arrivedAt&&!walking ? performance.now()-tour.arrivedAt-1350 : 0;
+ let ramp=clamp(elapsed/400,0,1);
+ let scan=Math.sin(Math.PI*2*clamp(elapsed/4400,0,1))*.19*ramp*ramp*(3-2*ramp);
+ if(viewMode!=='follow')avatarShown=false;
  if(viewMode==='eye'){renderEye={...camera,yaw:camera.yaw+scan};followPose=null;return renderEye;}
  let wanted=viewMode==='wide'?Math.min(2.5,followDistance+.3):Math.min(1.95,followDistance);
  if(walking?.stair)wanted=Math.min(wanted,.95);
@@ -333,7 +351,10 @@ function tourRenderEye(dt){
   let p=tourLookAhead(walking,.65),dx=p[0]-a[0],dz=p[2]-a[2],len=Math.hypot(dx,dz);
   if(len>.08){
    let ahead=[p[0],p[1]-.03,p[2]],future=safeCamera(ahead,[ahead[0]-dx/len*wanted,ahead[1]+.34,ahead[2]-dz/len*wanted]);
-   safe=safeCamera(a,a.map((v,i)=>v+(goal[i]-v)*Math.min(safe.t,future.t)));
+   // Ease out the preview as the remaining path shrinks. Current obstacles always win.
+   let weight=clamp((len-.08)/.42,0,1);
+   let limit=safe.t+Math.min(0,future.t-safe.t)*weight*weight*(3-2*weight);
+   safe=safeCamera(a,a.map((v,i)=>v+(goal[i]-v)*limit));
   }
  }
  let blend=1-Math.exp(-dt*4.5);
@@ -345,19 +366,19 @@ function tourRenderEye(dt){
  }
  let p=followPose,sep=Math.hypot(...sub(p,a)),look=[a[0]+Math.sin(camera.yaw+scan)*3.2,a[1]+.03+camera.pitch*3.2,a[2]+Math.cos(camera.yaw+scan)*3.2];
  renderEye={x:p[0],y:p[1],z:p[2],yaw:Math.atan2(look[0]-p[0],look[2]-p[2]),pitch:Math.atan2(look[1]-p[1],Math.hypot(look[0]-p[0],look[2]-p[2]))};
- avatarShown=viewMode==='follow'&&sep>1.08;return renderEye;
+ avatarShown=showAvatar(sep);return renderEye;
 }
 function calcRenderEye(dt=.035,immediate=false){
  if(tour)return tourRenderEye(dt);
- let a=[camera.x,camera.y-.03,camera.z],f=[Math.sin(camera.yaw),0,Math.cos(camera.yaw)],right=[-Math.cos(camera.yaw),0,Math.sin(camera.yaw)];avatarShown=false;
- if(viewMode==='eye'){renderEye={...camera};followPose=null;return renderEye;}
+ let a=[camera.x,camera.y-.03,camera.z],f=[Math.sin(camera.yaw),0,Math.cos(camera.yaw)],right=[-Math.cos(camera.yaw),0,Math.sin(camera.yaw)];
+ if(viewMode==='eye'){avatarShown=false;renderEye={...camera};followPose=null;return renderEye;}
  // Choose a clear trailing position. Compress near walls/door jambs; never draw through them.
  let dist=viewMode==='wide'?Math.min(3.7,followDistance+.85):followDistance,side=viewMode==='wide'?.10:.46;
  let elev=clamp(.55+camera.pitch*.55,.11,.85),targetY=camera.y-.15+camera.pitch*2.8;
  let variants=[side,-side,0].map(s=>safeCamera(a,[a[0]-f[0]*dist+right[0]*s,a[1]+elev,a[2]-f[2]*dist+right[2]*s]));
  let best=variants[0];for(let v of variants.slice(1))if(v.distance>best.distance+.35)best=v;
  // In an especially tight landing, preserve the original eye-level view instead of clipping.
- if(best.distance<.70){renderEye={...camera};followPose=null;return renderEye;}
+ if(best.distance<.70){avatarShown=false;renderEye={...camera};followPose=null;return renderEye;}
  if(!followPose||immediate||Math.hypot(...sub(followPose,best.p))>3.8)followPose=best.p.slice();
  else{
   let blend=1-Math.exp(-dt*10),candidate=followPose.map((v,i)=>v+(best.p[i]-v)*blend);
@@ -367,7 +388,7 @@ function calcRenderEye(dt=.035,immediate=false){
  if(sep<.65){renderEye={...camera};return renderEye;}
  let p=followPose,goal=[a[0]+f[0]*2.10,targetY,a[2]+f[2]*2.10],dx=goal[0]-p[0],dy=goal[1]-p[1],dz=goal[2]-p[2];
  renderEye={x:p[0],y:p[1],z:p[2],yaw:Math.atan2(dx,dz),pitch:Math.atan2(dy,Math.hypot(dx,dz))};
- avatarShown=viewMode==='follow'&&sep>1.0;return renderEye;
+ avatarShown=showAvatar(sep);return renderEye;
 }
 function avatarMotion(dt){
  let p=[camera.x,camera.y,camera.z];if(!prevPlayer){prevPlayer=p;avatarFacing=camera.yaw;return;}
