@@ -8,4 +8,6 @@ Use viewer.cjs extract, build and check as documented. Never print the entire in
 
 Viewer commit 845d13b on the V06 scene adds grazing reflections, a highlight shoulder above mapped .75, avatar hysteresis and eased tour movement. Build and check passed. Kitchen to Dining & library simulation finished in 515 frames at 60 Hz with no repeated visibility switches on either version. This route did not reproduce flicker.
 
-Pending visual checks against the parent viewer on desktop and iPhone Safari. Compare Kitchen and Dining & library room poses in eye mode with yaw offsets +.35 and +.45 radians respectively and pitch -.18, day and evening. Check bright trim, wood, floor sheen and doorway approaches. No device performance measurements yet.
+c20078f hides the avatar on close eye fallback and requires 500 ms clear before showing it in tour follow mode. Simulated all 18 stops and 3 stairs at 24/30/60 Hz without skips. Visibility intervals below 240 ms fell from 5/6/4 to zero, with some 250 ms appearances remaining. Build and check passed.
+
+Pending visual checks against the parent of 845d13b on desktop and iPhone Safari. Compare Kitchen and Dining & library room poses in eye mode with yaw offsets +.35 and +.45 radians respectively and pitch -.18, day and evening. Check bright trim, wood, floor sheen and doorway approaches. No device performance measurements yet.
