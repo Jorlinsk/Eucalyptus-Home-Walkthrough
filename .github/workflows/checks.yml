@@ -1,0 +1,30 @@
+name: Walkthrough checks
+on:
+  push:
+    branches: [main, 'work/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validate packed scene, routes and renderer
+        shell: bash
+        run: |
+          set -eo pipefail
+          echo "### Walkthrough $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          node viewer.cjs check | tee -a "$GITHUB_STEP_SUMMARY"
+          node renderer-check.cjs | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Page blob $(git hash-object index.html)" >> "$GITHUB_STEP_SUMMARY"
