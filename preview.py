@@ -6,7 +6,8 @@ from playwright.sync_api import sync_playwright
 
 out = Path("previews")
 out.mkdir(exist_ok=True)
-rooms = [(1, "Foyer"), (0, "Laundry room"), (3, "Terrace-side closet")]
+rooms = [(1, "Foyer", None, "entry"), (0, "Laundry room", None, "appliances"),
+         (3, "Terrace-side closet", 0, "wardrobe"), (3, "Terrace-side closet", -1.57079632679, "bench")]
 errors = []
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_BIN"),
@@ -19,8 +20,8 @@ with sync_playwright() as pw:
         raise RuntimeError(errors)
     for width, height in [(1024, 720), (390, 740)]:
         page.set_viewport_size({"width": width, "height": height})
-        for level, name in rooms:
-            image = page.evaluate("""([i, name]) => {
+        for level, name, yaw, view in rooms:
+            image = page.evaluate("""([i, name, yaw]) => {
                 const r = MODEL.levels[i].rooms.find(r => r.name === name);
                 if (!r) throw Error(name);
                 setFloor(i);
@@ -28,14 +29,14 @@ with sync_playwright() as pw:
                 const p = nav.nearest(i,r.x,r.z);
                 if (!p) throw Error('Unreachable '+name);
                 Object.assign(camera, {x:p[0], z:p[1], y:MODEL.levels[i].elevation+nav.eye(i,...p),
-                    yaw:r.yaw, pitch:-.12});
+                    yaw:yaw === null ? r.yaw : yaw, pitch:-.12});
                 resetFollow();
                 render();
                 if(gl.isContextLost() || gl.getError()) throw Error('WebGL error');
                 return canvas.toDataURL('image/jpeg',.9).split(',')[1];
-            }""", [level, name])
-            (out / f"{width}-{name}.jpg").write_bytes(base64.b64decode(image))
+            }""", [level, name, yaw])
+            (out / f"{width}-{name}-{view}.jpg").write_bytes(base64.b64decode(image))
     browser.close()
 if errors:
     raise RuntimeError(errors)
-print("Captured six WebGL views. Check the images for placement and visibility.")
+print("Captured eight WebGL views. Check the images for placement and visibility.")

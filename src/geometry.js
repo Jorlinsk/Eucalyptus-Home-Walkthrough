@@ -133,7 +133,26 @@ function drawTriangles(m){
  else gl.drawArrays(gl.TRIANGLES,0,m.count)
 }
 for(let o of MODEL.objects)if(o.material==='glass')meshBox(o);
-for(let o of MODEL.objects)if(o.visible===true)meshBox(o);
+// Model appliance doors as concentric circular fronts, rather than flat rectangular blocks.
+// Geometry stays inside the existing appliance footprint and does not affect navigation.
+function laundryDoor(o){
+ const cx=o.x+o.w/2, cy=o.y+o.h/2, z=o.z-.004, n=[0,0,-1], steps=32;
+ function ring(r0,r1,col,mat,depth){
+  for(let j=0;j<steps;j++){
+   const a=2*Math.PI*j/steps,b=2*Math.PI*(j+1)/steps;
+   const p=(r,t)=>[cx+r*Math.cos(t),cy+r*Math.sin(t),z-depth];
+   quad(opaque,[p(r0,a),p(r1,a),p(r1,b),p(r0,b)],n,col,mat);
+  }
+ }
+ const radius=Math.min(o.w,o.h)*.47;
+ ring(0,radius,[.66,.67,.65],4,0);
+ ring(0,radius*.79,[.12,.15,.16],4,.002);
+ ring(0,radius*.61,[.20,.24,.24],14,.004);
+ ring(radius*.80,radius*.88,[.85,.85,.82],4,.006);
+}
+for(let o of MODEL.objects)if(o.visible===true){
+ if(o.name==='Laundry door fascia')laundryDoor(o);else meshBox(o);
+}
 let solids=loadScene(),glazes=buffer(glass),visuals=buffer(opaque);
 opaque.length=0;glass.length=0;for(let l of lmap){l.cache.clear();l.grid.clear();l.block=[]}
 function drawMesh(mesh){gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);for(let [n,size,offset] of [['aPos',3,0],['aNorm',3,3],['aCol',3,6],['aMat',1,9],['aAO',1,10],['aLight',2,11]])if(loc[n]>=0){gl.enableVertexAttribArray(loc[n]);gl.vertexAttribPointer(loc[n],size,gl.FLOAT,false,52,offset*4)}drawTriangles(mesh)}
