@@ -25,6 +25,23 @@ jobs:
         run: |
           set -eo pipefail
           echo "### Walkthrough $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
-          node viewer.cjs check | tee -a "$GITHUB_STEP_SUMMARY"
+          node viewer.cjs extract | tee -a "$GITHUB_STEP_SUMMARY"
+          node scene-build.cjs
+          node viewer.cjs build | tee -a "$GITHUB_STEP_SUMMARY"
           node renderer-check.cjs | tee -a "$GITHUB_STEP_SUMMARY"
           echo "Page blob $(git hash-object index.html)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Capture desktop and phone room views
+        run: |
+          python3 -m venv "$RUNNER_TEMP/visual"
+          source "$RUNNER_TEMP/visual/bin/activate"
+          pip install -q playwright==1.55.0
+          export CHROME_BIN="$(command -v google-chrome)"
+          python preview.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: walkthrough-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            previews/*.jpg
+            index.html
+          retention-days: 7
+          if-no-files-found: error
