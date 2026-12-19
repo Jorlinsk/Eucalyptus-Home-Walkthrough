@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 out = Path("previews")
 out.mkdir(exist_ok=True)
 rooms = [(1, "Foyer", None, "entry"), (0, "Laundry room", None, "appliances"),
-         (3, "Terrace-side closet", 0, "wardrobe"), (3, "Terrace-side closet", -1.57079632679, "bench")]
+         (3, "Terrace-side closet", -1.57079632679, "overview"), (3, "Terrace-side closet", -2.10, "wardrobe")]
 errors = []
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_BIN"),

@@ -27,6 +27,7 @@ jobs:
           set -eo pipefail
           echo "### Walkthrough $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
           node viewer.cjs extract | tee -a "$GITHUB_STEP_SUMMARY"
+          node filter-obsolete.cjs | tee -a "$GITHUB_STEP_SUMMARY"
           node scene-build.cjs
           node viewer.cjs build | tee -a "$GITHUB_STEP_SUMMARY"
           node renderer-check.cjs | tee -a "$GITHUB_STEP_SUMMARY"

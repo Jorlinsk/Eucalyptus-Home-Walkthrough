@@ -1,4 +1,7 @@
 const MODEL=%%model.json%%;
+// Room arrivals sit back from the joinery to give a usable view of the room.
+Object.assign(MODEL.levels[0].rooms.find(r=>r.name==='Laundry room'),{x:5.15,z:9.40,yaw:0});
+Object.assign(MODEL.levels[3].rooms.find(r=>r.name==='Terrace-side closet'),{x:2.45,z:1.20,yaw:-Math.PI/2});
 // Navigation independent of renderer; also exercised in Node.
 function makeNav(model){
  const R=.16, STEP=.115, E=.085;
