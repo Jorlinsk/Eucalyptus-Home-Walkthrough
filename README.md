@@ -1,27 +1,37 @@
 # Eucalyptus Home Walkthrough
 
-[Open the walkthrough](https://jorlinsk.github.io/Eucalyptus-Home-Walkthrough/) · [Evidence and outstanding decisions](EVIDENCE.md)
+[Open the walkthrough](https://jorlinsk.github.io/Eucalyptus-Home-Walkthrough/) · [Resume work](AGENTS.md) · [Builds and previews](https://github.com/Jorlinsk/Eucalyptus-Home-Walkthrough/actions) · [Evidence](EVIDENCE.md)
 
-The V07 viewer includes smoother tour arrivals and movement on the V06 packed scene. The model version shown in the data is intentional. The app is self-contained in index.html. No package install, account, backend or private files are needed to view it.
+## Edit on GitHub
 
-## Run and edit
+The checked-in index.html is the packed asset base. The latest viewer is assembled from src on GitHub. Download the site artifact for the current standalone HTML. Avoid editing the base for routine changes.
 
-From the repository root use Python 3 and Node 20 or newer.
+| File in src | Responsibility |
+| --- | --- |
+| shell.html | Layout, styles and controls markup |
+| navigation.html | Model placeholder and routing |
+| shaders.html | WebGL setup, shading and materials |
+| geometry.js | Mesh loading and construction |
+| camera.js | Follow pose and avatar |
+| lighting.js | Shadow map and atlas |
+| tour.js | Destinations, tour and rendering |
+| movement.js | Walking, map and floor state |
+| controls.html | Event bindings and startup |
+| vendor.html | Bundled dependency and license |
+
+These are concatenated fragments. Preserve their script boundaries. scene-build.cjs fixes the order and guards against overwriting changes to the base template. A structural replacement may need the separate V06 generator. Reconcile new geometry, metadata and collision data with the current viewer. Keep source plans private.
+
+Push work/* or open a PR for validation without publishing. On main, Pages depends on the checked build. Actions retains the site and six Chromium WebGL views for seven days. For older commits rerun the workflow. Review placement, transitions and actual Safari performance separately.
+
+## Optional local reproduction
+
+In a clean checkout with Node 24 run the following. Extraction refuses to overwrite .viewer. Preserve any edits before removing it.
 
 ```sh
-node viewer.cjs check
-python3 -m http.server 8000 --bind 127.0.0.1
+node viewer.cjs extract
+node scene-build.cjs
+node viewer.cjs build
+node renderer-check.cjs
 ```
 
-Open http://127.0.0.1:8000/ in a WebGL browser. For phone testing use the Pages link.
-
-1. Run `node viewer.cjs extract` once in a clean checkout. It creates an ignored .viewer directory and refuses to overwrite it.
-2. Edit .viewer/viewer.html for controls, navigation, lighting and tour behavior. Search for tickTour, roundTourRoute, animateTourWalk and tourLookAhead. Leave the three %% placeholders intact.
-3. Run `node viewer.cjs build` to validate and replace index.html. Review the diff and commit index.html. Before another extraction move .viewer aside to preserve edits. Build refuses to overwrite a changed base.
-4. Check desktop and portrait phone layouts. Start Tour, watch the approach and pause in the first rooms, cross a stair, cancel mid-walk, then select a destination. Check map, day/evening and perspective. Automated checks cover data and routes, not visual quality or device performance.
-
-## Scene changes
-
-The extracted model.json is single-line navigation and scene metadata. Keep it compact. geometry.b64 is gzip-compressed indexed geometry with baked shading. atlas.b64 is the 512 × 256 luminance texture. Metadata changes alone cannot rebuild visible architecture. For structural edits use the separate V06 generator package, repack the scene and reconcile its output with the V07 viewer. Never overwrite the viewer with an older generated page.
-
-The Pages workflow publishes from this repository. Keep private project materials outside the checkout.
+For previews use Python with Playwright and Chromium, then run `python preview.py`. Set CHROME_BIN when using an installed Chrome executable. The generated index.html is a local build output. Commit edits in src and restore the unchanged packed base before committing.

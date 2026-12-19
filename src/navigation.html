@@ -1,0 +1,25 @@
+const MODEL=%%model.json%%;
+// Navigation independent of renderer; also exercised in Node.
+function makeNav(model){
+ const R=.16, STEP=.115, E=.085;
+ const levels=model.levels.map((l,i)=>{
+  const colliders=model.objects.filter(o=>o.level===i&&o.collide&&o.y+o.h>l.elevation+.18&&o.y<l.elevation+1.55).concat((model.extraColliders||[]).filter(o=>o.level===i));
+  const areas=l.areas, loX=Math.min(...areas.map(a=>a.x))-.2, hiX=Math.max(...areas.map(a=>a.x+a.w))+.2,loZ=Math.min(...areas.map(a=>a.z))-.2,hiZ=Math.max(...areas.map(a=>a.z+a.d))+.2;
+  return {...l,colliders,loX,hiX,loZ,hiZ};
+ });
+ function valid(i,x,z,r=R){const l=levels[i];if(!l.areas.some(a=>x>=a.x-E&&x<=a.x+a.w+E&&z>=a.z-E&&z<=a.z+a.d+E))return false;return !l.colliders.some(o=>{let a=x-Math.max(o.x,Math.min(x,o.x+o.w)),b=z-Math.max(o.z,Math.min(z,o.z+o.d));return a*a+b*b<r*r;})}
+ function nearest(i,x,z,max=1.0){if(valid(i,x,z))return [x,z];for(let r=.04;r<=max;r+=.04){for(let j=0;j<32;j++){let a=j*Math.PI/16,xx=x+r*Math.cos(a),zz=z+r*Math.sin(a);if(valid(i,xx,zz))return [xx,zz]}}return null}
+ function line(i,a,b){let len=Math.hypot(a[0]-b[0],a[1]-b[1]),steps=Math.ceil(len/.055);for(let k=0;k<=steps;k++){let f=k/Math.max(steps,1);if(!valid(i,a[0]+f*(b[0]-a[0]),a[1]+f*(b[1]-a[1])))return false}return true}
+ function route(i,start,goal){start=nearest(i,...start,.55);goal=nearest(i,...goal,.55);if(!start||!goal)return null;if(line(i,start,goal))return [start,goal];const l=levels[i],W=Math.ceil((l.hiX-l.loX)/STEP)+1,D=Math.ceil((l.hiZ-l.loZ)/STEP)+1,idx=(x,z)=>z*W+x,coord=n=>[l.loX+(n%W)*STEP,l.loZ+Math.floor(n/W)*STEP];
+  function gridNear(p){let x=Math.round((p[0]-l.loX)/STEP),z=Math.round((p[1]-l.loZ)/STEP);let best=-1,dist=1e6;for(let dz=-3;dz<=3;dz++)for(let dx=-3;dx<=3;dx++){let xx=x+dx,zz=z+dz;if(xx<0||xx>=W||zz<0||zz>=D)continue;let n=idx(xx,zz),q=coord(n),d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<dist&&valid(i,...q)&&line(i,p,q)){best=n;dist=d}}return best}
+  const s=gridNear(start),t=gridNear(goal);if(s<0||t<0)return null;let parent=new Int32Array(W*D);parent.fill(-1);parent[s]=s;let queue=[s],found=false;for(let k=0;k<queue.length;k++){let n=queue[k];if(n===t){found=true;break}let x=n%W,z=Math.floor(n/W),p=coord(n);for(let [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){let xx=x+dx,zz=z+dz;if(xx<0||xx>=W||zz<0||zz>=D)continue;let next=idx(xx,zz);if(parent[next]>=0)continue;let q=coord(next);if(!valid(i,...q)||!line(i,p,q))continue;parent[next]=n;queue.push(next)}}
+  if(!found)return null;let path=[];for(let q=t;q!==s;q=parent[q])path.push(coord(q));path.push(coord(s));path.reverse();path.unshift(start);path.push(goal);let simplified=[path[0]];for(let pos=0;pos<path.length-1;){let next=path.length-1;while(next>pos+1&&!line(i,path[pos],path[next]))next--;simplified.push(path[next]);pos=next}return simplified;
+ }
+ function eye(i,x,z){if(i!==0)return 1.64; // basement low-headroom under stair: crouched proxy, never a certified usable clearance
+  const stairs=model.objects.filter(o=>o.level===0&&o.role==='stair'&&o.y>levels[0].elevation+.5&&x>o.x-.04&&x<o.x+o.w+.04&&z>o.z-.04&&z<o.z+o.d+.04);return stairs.length?Math.max(.86,Math.min(1.64,...stairs.map(o=>o.y-levels[0].elevation-.18))):1.64;
+ }
+ return {levels,valid,nearest,line,route,eye};
+}
+if(typeof module!=='undefined')module.exports={makeNav};
+
+</script>
