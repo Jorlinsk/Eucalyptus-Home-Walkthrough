@@ -1,6 +1,6 @@
 # Eucalyptus Home Walkthrough
 
-[Open the walkthrough](https://jorlinsk.github.io/Eucalyptus-Home-Walkthrough/) · [Resume work](AGENTS.md) · [Builds and previews](https://github.com/Jorlinsk/Eucalyptus-Home-Walkthrough/actions) · [Evidence](EVIDENCE.md)
+[Open the walkthrough](https://jorlinsk.github.io/Eucalyptus-Home-Walkthrough/) · [Resume work](AGENTS.md) · [Realism prompt](REALISM-PROMPT.md) · [Builds and previews](https://github.com/Jorlinsk/Eucalyptus-Home-Walkthrough/actions) · [Evidence](EVIDENCE.md)
 
 ## Edit on GitHub
 

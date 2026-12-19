@@ -4,6 +4,9 @@ Read this file and the latest main commit. Check its push run under Actions befo
 ## Current checkpoint
 The packed base at 6091c43 includes corrections for the laundry, terrace-side closet and kitchen entry. User reports need visual confirmation. Inspect only the relevant Actions preview images. Compare laundry cabinets and machines, white closet with bench and mirror, and short kitchen-side wall visible on entry against approved plans. Check real iPhone Safari separately. Passing routes or rendering alone cannot establish a design match.
 
+## Standing rule — GitHub first
+GitHub is the permanent home for implementation, project memory, design decisions, non-sensitive evidence, test results and handoffs. Run repeatable processing (builds, validation, rendering, deployment) in Actions. Record durable concise results by commit/run; artifacts expire. Chats coordinate decisions and report brief summaries. Private original references remain outside this public repository; record anonymized findings here. Start new realism sessions with REALISM-PROMPT.md.
+
 ## Workflow
 Edit only relevant src fragments (see README). GitHub Actions assembles, tests, captures previews and deploys main. Read the run summary or failed step first. Never paste index.html, raw model, geometry, full diffs, logs or whole archives into chat. Avoid fetching them at all for routine edits. Use brief results and links. Keep the public project anonymous. Private plans, images, names and correspondence stay outside this repository.
 
