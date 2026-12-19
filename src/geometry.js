@@ -163,8 +163,11 @@ for(const side of ['A','C']){
   meshBox({name:'Closet drawer',level:3,role:'furniture',material:'cabinetCream',x:.965,y,z:face,w:.75,h:.218,d:.02});
   meshBox({name:'Closet drawer pull',level:3,role:'furniture',material:'brass',x:1.245,y:y+.165,z:side==='A'?face+.021:face-.011,w:.19,h:.012,d:.01});
  }
- for(const y of [7.62,7.98])
+ for(const y of [7.62,7.98]){
   meshBox({name:'Closet center shelf',level:3,role:'furniture',material:'cabinetCream',x:.95,y,z:shelfZ,w:.79,h:.025,d:.48});
+  for(let layer=0;layer<2;layer++)
+   meshBox({name:'Folded closet linen',level:3,role:'detail',material:layer?'linen':'cream',shape:'rounded',radius:.012,x:1.06,y:y+.027+layer*.065,z:shelfZ+.08,w:.52,h:.058,d:.30});
+ }
 }
 let solids=loadScene(),glazes=buffer(glass),visuals=buffer(opaque);
 opaque.length=0;glass.length=0;for(let l of lmap){l.cache.clear();l.grid.clear();l.block=[]}

@@ -12,7 +12,7 @@ const raw = zlib.gunzipSync(Buffer.from(encoded, 'base64'));
 const count = raw.readUInt32LE(0), dataEnd = 4 + count * 52;
 const boxes = [
   {name:'old kitchen backsplash', min:[.649,.929,.015], max:[5.451,1.581,.035], floor:.93},
-  {name:'old laundry stack', min:[4.829,-3.651,10.974], max:[5.491,-1.994,11.555], floor:-3.65},
+  {name:'old laundry stack and surround', min:[4.789,-3.651,10.959], max:[5.531,-1.529,11.555], floor:-3.65},
   {name:'old closet run A', min:[.099,6.299,.019], max:[2.581,8.651,.601], floor:6.30},
   {name:'old closet run C', min:[.099,6.299,1.809], max:[2.581,8.651,2.399], floor:6.30}
 ];
