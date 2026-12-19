@@ -151,7 +151,20 @@ function laundryDoor(o){
  ring(radius*.80,radius*.88,[.85,.85,.82],4,.006);
 }
 for(let o of MODEL.objects)if(o.visible===true){
+ const centerCloset=(/^Master closet [AC] (hanging garment|brass hanging rail)$/.test(o.name) && o.x>.95 && o.x<1.75);
+ if(centerCloset)continue; // Center bays contain drawers and folded storage.
  if(o.name==='Laundry door fascia')laundryDoor(o);else meshBox(o);
+}
+// Open white wardrobe center bays, inspired by the selected closet study.
+for(const side of ['A','C']){
+ const face=side==='A'?.565:1.825, shelfZ=side==='A'?.06:1.89;
+ for(let i=0;i<4;i++){
+  const y=6.32+i*.235;
+  meshBox({name:'Closet drawer',level:3,role:'furniture',material:'cabinetCream',x:.965,y,z:face,w:.75,h:.218,d:.02});
+  meshBox({name:'Closet drawer pull',level:3,role:'furniture',material:'brass',x:1.245,y:y+.165,z:side==='A'?face+.021:face-.011,w:.19,h:.012,d:.01});
+ }
+ for(const y of [7.62,7.98])
+  meshBox({name:'Closet center shelf',level:3,role:'furniture',material:'cabinetCream',x:.95,y,z:shelfZ,w:.79,h:.025,d:.48});
 }
 let solids=loadScene(),glazes=buffer(glass),visuals=buffer(opaque);
 opaque.length=0;glass.length=0;for(let l of lmap){l.cache.clear();l.grid.clear();l.block=[]}

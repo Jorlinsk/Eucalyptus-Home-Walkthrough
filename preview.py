@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 
 out = Path("previews")
 out.mkdir(exist_ok=True)
-rooms = [(1, "Foyer", None, "entry"), (0, "Laundry room", None, "appliances"),
+rooms = [(1, "Foyer", None, "entry"), (1, "Kitchen", None, "window"), (0, "Laundry room", None, "appliances"),
          (3, "Terrace-side closet", -1.57079632679, "overview"), (3, "Terrace-side closet", -2.10, "wardrobe")]
 errors = []
 with sync_playwright() as pw:
@@ -29,7 +29,7 @@ with sync_playwright() as pw:
                 const p = nav.nearest(i,r.x,r.z);
                 if (!p) throw Error('Unreachable '+name);
                 Object.assign(camera, {x:p[0], z:p[1], y:MODEL.levels[i].elevation+nav.eye(i,...p),
-                    yaw:yaw === null ? r.yaw : yaw, pitch:-.12});
+                    yaw:yaw === null ? r.yaw : yaw, pitch:name === "Laundry room" ? -.30 : -.12});
                 resetFollow();
                 render();
                 if(gl.isContextLost() || gl.getError()) throw Error('WebGL error');
@@ -39,4 +39,4 @@ with sync_playwright() as pw:
     browser.close()
 if errors:
     raise RuntimeError(errors)
-print("Captured eight WebGL views. Check the images for placement and visibility.")
+print("Captured ten WebGL views. Check the images for placement and visibility.")

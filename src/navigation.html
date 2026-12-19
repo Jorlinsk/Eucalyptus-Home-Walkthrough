@@ -2,6 +2,14 @@ const MODEL=%%model.json%%;
 // Room arrivals sit back from the joinery to give a usable view of the room.
 Object.assign(MODEL.levels[0].rooms.find(r=>r.name==='Laundry room'),{x:5.15,z:9.40,yaw:0});
 Object.assign(MODEL.levels[3].rooms.find(r=>r.name==='Terrace-side closet'),{x:2.45,z:1.20,yaw:-Math.PI/2});
+// Rebuild the corrected backsplash after its superseded tall mesh is removed.
+MODEL.objects.find(o=>o.name==='Warm off-white backsplash').visible=true;
+// The far wardrobe's back and garments belong inside its case, facing the aisle.
+for(const o of MODEL.objects){
+ if(o.name==='Master closet open run C back')o.z=2.37;
+ if(o.name==='Master closet C brass hanging rail')o.z=2.02;
+ if(o.name==='Master closet C hanging garment')o.z=1.98;
+}
 // Navigation independent of renderer; also exercised in Node.
 function makeNav(model){
  const R=.16, STEP=.115, E=.085;

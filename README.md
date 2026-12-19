@@ -21,7 +21,7 @@ The checked-in index.html is the packed asset base. The latest viewer is assembl
 
 These are concatenated fragments. Preserve their script boundaries. scene-build.cjs fixes the order and guards against overwriting changes to the base template. A structural replacement may need the separate V06 generator. Reconcile new geometry, metadata and collision data with the current viewer. Keep source plans private.
 
-Push work/* or open a PR for validation without publishing. On main, Pages depends on the checked build. Actions retains the site and eight Chromium WebGL views for seven days. For older commits rerun the workflow. Review placement, transitions and actual Safari performance separately.
+Push work/* or open a PR for validation without publishing. On main, Pages depends on the checked build. Actions retains the site and ten Chromium WebGL views for seven days. For older commits rerun the workflow. Review placement, transitions and actual Safari performance separately.
 
 ## Optional local reproduction
 

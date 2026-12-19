@@ -40,7 +40,7 @@ jobs:
           pip install -q playwright==1.55.0
           export CHROME_BIN="$(command -v google-chrome)"
           python preview.py | tee -a "$GITHUB_STEP_SUMMARY"
-          test "$(find previews -name '*.jpg' -size +0c | wc -l)" = 8
+          test "$(find previews -name '*.jpg' -size +0c | wc -l)" = 10
           cat AGENTS.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
