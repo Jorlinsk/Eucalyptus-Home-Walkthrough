@@ -112,6 +112,8 @@ function foliage(o,c,out){
 }
 function meshBox(o){
  let c=color(MODEL.materials[o.material]||'#c2b9a7'),m=o.shape==='art'?(o.art==='landscape'?15:16):mats[o.material]||0,out=o.material==='glass'?glass:opaque;
+ // Pale joinery is satin lacquer, not woven upholstery; preserve the oak and brass details.
+ if(o.material==='cabinetCream'||(o.material==='white'&&/wardrobe|Master closet|Main laundry/i.test(o.name)))m=31;
  if(o.material==='limewash')m=22;if(o.name.includes('fluted linen')){m=24;o={...o,radius:.026}}
  if(o.name.includes("pendant underside"))o={...o,y:2.122,h:.014};if(o.material.startsWith('sefer')||o.name.includes('bound volume'))m=25;
  if(o.role==='conditional')c=[.88,.84,.73];

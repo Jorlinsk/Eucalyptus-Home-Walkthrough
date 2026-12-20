@@ -43,6 +43,7 @@ void main(){
  if(id>.5&&id<1.5){vec2 q=uv;grout=edge(q,.0028);col*=mix(.79,1.,grout)*(.96+.06*f+.020*(micro-.5));rough=.49;}
  else if(id>1.5&&id<2.5){vec2 q=vec2(uv.x/.19,uv.y/1.22);q.y+=hash(vec2(floor(q.x),8.))*2.;grain=fbm(vec2(uv.x*64.,uv.y*2.3));col*=mix(.69,1.,edge(q,.008))*(.86+.24*grain+.07*hash(floor(q)));rough=.63;}
  else if(id>2.5&&id<3.5){float fiber=noise(uv*100.);col*=.91+.10*f+.045*fiber;rough=.95;}
+ else if(id>30.5&&id<31.5){col=mix(col,vec3(.99,.965,.92),.28);col*=.985+.025*f;rough=.55;}
  else if(id>3.5&&id<4.5){metal=.45;rough=.39;col*=.90+.10*fbm(vec2(uv.x*70.,uv.y*1.1));}
  else if(id>4.5&&id<5.5){float veins=pow(1.-abs(sin(uv.x*7.+uv.y*2.+fbm(uv*5.)*4.)),16.);col*=.96+.05*f-.07*veins;rough=.37;}
  else if(id>5.5&&id<6.5){em=.85;col=vec3(1.,.94,.81);}
@@ -150,6 +151,8 @@ void main(){
  float contact=max(.16,vAO*vAO);
  // Direct light is less attenuated by ambient occlusion; still retain contact at furniture feet.
  vec3 illum=(ambient+direct)*contact+localSpill*mix(contact,vAO,.30);
+ // White fitted joinery retains a restrained warm diffuse bounce even inside deep shelves.
+ if(id>30.5&&id<31.5)illum+=vec3(.38,.33,.27)*mix(.55,1.,vAO)*mix(1.,.40,uEvening);
  vec3 linear=pow(max(col,vec3(0.001)),vec3(2.2))*illum;
  // Grounded floor shadows under the actual modeled table and sectional.
  // Applied to tile/rug only, with soft distance falloff; no new geometry or texture.
