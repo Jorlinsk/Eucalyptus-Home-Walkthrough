@@ -1,13 +1,10 @@
 # Resume here
-Read this file and the latest main commit. Check its push run under Actions before assuming deployment. Work from GitHub in small commits. Keep this checkpoint under 2 KB by replacing stale details. Save unfinished work on work/<topic> and record the branch, blocker and next action. Never rely on chat history.
+GitHub is the project record. Read README.md, EVIDENCE.md and latest main commit; check its latest Pages push run and live hash before assuming deployment. Work on work/<topic> in small recoverable commits; keep this file under 2 KB and replace stale details.
 
-## Current checkpoint
-Main e3d7f16 is deployed. Work branch `work/foyer-kids-laundry` moves the main WashTower into the children's-floor service room, adds the kitchen-side foyer return, warms painted interiors and adjusts bedroom beds/desks around existing wardrobe footprints. Furniture is now included in route collision checks; provisional model clearances and all routes are exercised in layout-check.cjs. Review the branch Actions room views and validate the foyer and laundry before deployment. The exact approved children's-wardrobe location drawing has been requested; current positions are preserved but not independently verified. Door swings, measured fit and physical iPhone Safari remain unverified. Keep private drawings outside GitHub.
+## Final acceptance, 20 December 2026
+Validated source 9f8b79f: [run 50623107080](https://github.com/Jorlinsk/Eucalyptus-Home-Walkthrough/actions/runs/50623107080) passed build, 32 destinations, 20 tour stops, 3 stairs, renderer/layout and reflection checks, and 38 desktop/phone-sized WebGL captures. Both viewport tour tests reached every stop. Infill wardrobe is on the stair wall, bed opposite; desk and wardrobe access checked. Warm satin pale joinery; no new structural changes. Review Pages run for the main commit to confirm deployment. Current design-development model is accepted for walkthrough use, not construction.
 
-## Standing rule — GitHub first
-GitHub is the permanent home for implementation, project memory, design decisions, non-sensitive evidence, test results and handoffs. Run repeatable processing (builds, validation, rendering, deployment) in Actions. Record durable concise results by commit/run; artifacts expire. Chats coordinate decisions and report brief summaries. Private original references remain outside this public repository; record anonymized findings here. Start new realism sessions with REALISM-PROMPT.md.
+Limits: original approved children’s wardrobe location drawing unavailable; preserve existing positions. Plan-based dimensions, exact finished fit, swings, clearance, tile product appearance and physical iPhone Safari/performance are not certified. Keep private drawings, photos and original renders outside public GitHub.
 
-## Workflow
-Edit only relevant src fragments (see README). GitHub Actions assembles, tests, captures previews and deploys main. Read the run summary or failed step first. Never paste index.html, raw model, geometry, full diffs, logs or whole archives into chat. Avoid fetching them at all for routine edits. Use brief results and links. Keep the public project anonymous. Private plans, images, names and correspondence stay outside this repository.
-
-Preserve offline operation, matching render and tap projection, avatar visibility timing and current finishes. For structural changes verify visible geometry and navigation together. Use Git history for prior decisions and experiments. Record the next unresolved item before switching tasks.
+## Standing rule
+Edit relevant src fragments, not the packed index.html. Actions assembles, validates, captures and deploys. Keep evidence and decisions in GitHub, chat brief; don't paste raw geometry, full logs or archives. Keep originals private. Preserve offline operation, matching render/tap projection, avatar timing and approved finishes. No speculative structural changes. 
