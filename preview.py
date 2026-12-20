@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 
 out = Path("previews")
 out.mkdir(exist_ok=True)
-rooms = [(0, "Guest bedroom", None, "guest"), (1, "Foyer", None, "entry"),
+rooms = [(0, "Guest bedroom", None, "guest"), (1, "Foyer", 2.35, "entry"),
          (1, "Kitchen", None, "kitchen"), (1, "Living room", None, "living"),
          (2, "Laundry room", None, "laundry"), (2, "Bedroom 3", None, "bed3"),
          (2, "Bedroom 4", None, "bed4"), (2, "Bedroom 5", None, "bed5"),
