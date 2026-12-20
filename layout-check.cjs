@@ -19,5 +19,11 @@ for(const [name,cname,bname,side] of cases){
  const dest=room(name);assert(nav.valid(floor,dest.x,dest.z)&&nav.route(floor,[3.95,4.02],[dest.x,dest.z]),name+' route');
  console.log(name+': modeled closet clearance '+Math.round(clear*100)+' cm; route and furniture footprints checked');
 }
+for(const [name,point] of [['Bedroom 3',[6.7,2.30]],['Bedroom 4',[1.0,1.60]],['Bedroom 5',[1.05,7.15]],['Infill bedroom',[6.55,7.0]]]){
+ const r=room(name);assert(nav.valid(floor,...point)&&nav.route(floor,[r.x,r.z],point),name+' wardrobe access route');
+}
+const fifth=room('Bedroom 5');for(const name of ['Bedroom 5 ensuite','Children’s balcony']){
+ const r=room(name);assert(nav.route(floor,[fifth.x,fifth.z],[r.x,r.z]),name+' from bedroom route');
+}
 const laundry=room('Laundry room');assert(nav.valid(floor,laundry.x,laundry.z)&&nav.route(floor,[3.95,4.02],[laundry.x,laundry.z]));
 console.log('Kids-floor laundry, foyer return and furniture routes checked. Dimensions are model estimates, not site measurements.');
