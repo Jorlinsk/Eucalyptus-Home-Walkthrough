@@ -44,9 +44,10 @@ for(const o of MODEL.objects){
  if(/^Bedroom [34] matching wardrobe .* pull$/.test(o.name))o.z-=.62;
  if(o.name.endsWith('twin bed oak platform')||o.name.endsWith('desk oak top')||o.name.endsWith('desk chair seat'))o.collide=true;
 }
-Object.assign(MODEL.levels[2].rooms.find(r=>r.name==='Bedroom 3'),{x:4.98,z:2.76,yaw:1.2});
-Object.assign(MODEL.levels[2].rooms.find(r=>r.name==='Bedroom 5'),{x:2.78,z:8.25,yaw:-1.1});
-Object.assign(MODEL.levels[2].rooms.find(r=>r.name==='Infill bedroom'),{x:6.39,z:7.86,yaw:-1.1});
+Object.assign(MODEL.levels[2].rooms.find(r=>r.name==='Bedroom 3'),{x:4.98,z:2.76,yaw:2.5});
+Object.assign(MODEL.levels[2].rooms.find(r=>r.name==='Bedroom 4'),{x:1.87,z:1.65,yaw:2.45});
+Object.assign(MODEL.levels[2].rooms.find(r=>r.name==='Bedroom 5'),{x:2.78,z:8.25,yaw:-1.57});
+Object.assign(MODEL.levels[2].rooms.find(r=>r.name==='Infill bedroom'),{x:6.39,z:7.86,yaw:-2.5});
 // Keep desk-chair legs under their respective seats; bedroom placement remains provisional.
 for(const o of MODEL.objects){
  if(o.level===2&&o.name.endsWith('desk chair leg')){

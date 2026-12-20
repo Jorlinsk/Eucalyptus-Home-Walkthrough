@@ -34,7 +34,7 @@ with sync_playwright() as pw:
                 const p = nav.nearest(i,...target);
                 if (!p) throw Error('Unreachable '+name);
                 Object.assign(camera, {x:p[0], z:p[1], y:MODEL.levels[i].elevation+nav.eye(i,...p),
-                    yaw:yaw === null ? r.yaw : yaw, pitch:name === "Laundry room" ? -.30 : -.12});
+                    yaw:yaw === null ? r.yaw : yaw, pitch:name === "Laundry room" || name.includes('bedroom') || name.startsWith('Bedroom') ? -.30 : -.12});
                 resetFollow();
                 render();
                 if(gl.isContextLost() || gl.getError()) throw Error('WebGL error');
