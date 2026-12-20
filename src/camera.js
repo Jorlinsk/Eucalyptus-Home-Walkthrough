@@ -2,7 +2,7 @@
 // The existing camera variable stores the avatar's eye/heading. The render camera is separate.
 let viewMode='follow',followDistance=2.65,followPose=null,avatarFacing=null,walkPhase=0,walkAmount=0,prevPlayer=null;
 let avatarShown=false,renderEye={...camera};
-const blockers=MODEL.objects.filter(o=>['wall','ceiling','floor','furniture','frame','stair','stair-shell','rail','glass'].includes(o.role)&&o.w*o.d*o.h>.005);
+const blockers=MODEL.objects.filter(o=>o.visible!==false&&['wall','ceiling','floor','furniture','frame','stair','stair-shell','rail','glass'].includes(o.role)&&o.w*o.d*o.h>.005);
 function cameraHit(a,b,o,pad=.09){
  let lo=0,hi=1;
  for(let k=0;k<3;k++){let key=['x','y','z'][k],sz=['w','h','d'][k],l=o[key]-pad,h=o[key]+o[sz]+pad,d=b[k]-a[k];if(Math.abs(d)<1e-6){if(a[k]<l||a[k]>h)return 1;continue}let s=(l-a[k])/d,t=(h-a[k])/d;if(s>t)[s,t]=[t,s];lo=Math.max(lo,s);hi=Math.min(hi,t);if(hi<=lo)return 1;}

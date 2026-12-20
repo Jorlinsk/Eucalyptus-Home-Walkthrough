@@ -6,8 +6,12 @@ from playwright.sync_api import sync_playwright
 
 out = Path("previews")
 out.mkdir(exist_ok=True)
-rooms = [(1, "Foyer", None, "entry"), (1, "Kitchen", None, "window"), (0, "Laundry room", None, "appliances"),
-         (3, "Terrace-side closet", -1.57079632679, "overview"), (3, "Terrace-side closet", -2.10, "wardrobe")]
+rooms = [(0, "Guest bedroom", None, "guest"), (1, "Foyer", None, "entry"),
+         (1, "Kitchen", None, "kitchen"), (1, "Living room", None, "living"),
+         (2, "Laundry room", None, "laundry"), (2, "Bedroom 3", None, "bed3"),
+         (2, "Bedroom 4", None, "bed4"), (2, "Bedroom 5", None, "bed5"),
+         (2, "Infill bedroom", None, "bed-infill"), (3, "Master bedroom", None, "master"),
+         (3, "Terrace-side closet", -1.57079632679, "closet")]
 errors = []
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_BIN"),
@@ -26,14 +30,15 @@ with sync_playwright() as pw:
                 if (!r) throw Error(name);
                 setFloor(i);
                 setViewMode('eye');
-                const p = nav.nearest(i,r.x,r.z);
+                const target=name==='Foyer'?[-.55,4.28]:[r.x,r.z];
+                const p = nav.nearest(i,...target);
                 if (!p) throw Error('Unreachable '+name);
                 Object.assign(camera, {x:p[0], z:p[1], y:MODEL.levels[i].elevation+nav.eye(i,...p),
                     yaw:yaw === null ? r.yaw : yaw, pitch:name === "Laundry room" ? -.30 : -.12});
                 resetFollow();
                 render();
                 if(gl.isContextLost() || gl.getError()) throw Error('WebGL error');
-                if(i===3 && (!mirrorActive || !closetReflection || !closetReflection.matrix)) throw Error('Closet reflection unavailable');
+                if(name==='Terrace-side closet' && (!mirrorActive || !closetReflection || !closetReflection.matrix)) throw Error('Closet reflection unavailable');
                 return canvas.toDataURL('image/jpeg',.9).split(',')[1];
             }""", [level, name, yaw])
             (out / f"{width}-{name}-{view}.jpg").write_bytes(base64.b64decode(image))
@@ -58,4 +63,4 @@ with sync_playwright() as pw:
     browser.close()
 if errors:
     raise RuntimeError(errors)
-print("Captured ten WebGL views. Check the images for placement and visibility.")
+print("Captured twenty-two WebGL views. Check the images for placement and visibility.")

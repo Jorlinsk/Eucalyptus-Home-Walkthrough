@@ -138,6 +138,10 @@ void main(){
   float pool=exp(-1.9*max(0.,8.40-vPos.y))*exp(-3.2*dz);
   localSpill+=vec3(1.0,.74,.47)*pool*mix(.24,.34,uEvening);
  }
+ // Warm light-neutral painted interiors without recoloring the selected tile surfaces.
+ bool inside=vPos.x>-.02&&vPos.x<7.60&&vPos.z>-.02&&vPos.z<11.65&&vPos.y>-3.66&&vPos.y<9.30;
+ bool painted=(id<.5||(id>21.5&&id<22.5))&&col.r>.68&&col.g>.64&&col.b>.58&&(abs(n.y)<.45||n.y<-.75);
+ if(inside&&painted){col=mix(col,vec3(.98,.90,.79),.20);ambient+=vec3(.30,.23,.16)*mix(1.,.55,uEvening);}
  float spec=pow(max(0.,dot(n,normalize(e+normalize(vec3(-.43,.83,-.33))))),mix(58.,8.,rough));
  float grazing=1.-clamp(dot(n,e),0.,1.);
  float rim=grazing*grazing*grazing*grazing;

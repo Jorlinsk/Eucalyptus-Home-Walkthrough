@@ -13,7 +13,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,6 +31,7 @@ jobs:
           node scene-build.cjs
           node viewer.cjs build | tee -a "$GITHUB_STEP_SUMMARY"
           node renderer-check.cjs | tee -a "$GITHUB_STEP_SUMMARY"
+          node layout-check.cjs | tee -a "$GITHUB_STEP_SUMMARY"
           echo "Page blob $(git hash-object index.html)" >> "$GITHUB_STEP_SUMMARY"
       - name: Capture desktop and phone room views
         run: |
@@ -40,7 +41,7 @@ jobs:
           pip install -q playwright==1.55.0
           export CHROME_BIN="$(command -v google-chrome)"
           python preview.py | tee -a "$GITHUB_STEP_SUMMARY"
-          test "$(find previews -name '*.jpg' -size +0c | wc -l)" = 10
+          test "$(find previews -name '*.jpg' -size +0c | wc -l)" = 22
           cat AGENTS.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:

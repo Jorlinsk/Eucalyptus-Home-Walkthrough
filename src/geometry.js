@@ -136,11 +136,11 @@ for(let o of MODEL.objects)if(o.material==='glass')meshBox(o);
 // Model appliance doors as concentric circular fronts, rather than flat rectangular blocks.
 // Geometry stays inside the existing appliance footprint and does not affect navigation.
 function laundryDoor(o){
- const cx=o.x+o.w/2, cy=o.y+o.h/2, z=o.z-.004, n=[0,0,-1], steps=32;
+ const cx=o.x+o.w/2, cy=o.y+o.h/2, front=o.name==='Main laundry door fascia'?1:-1, z=front>0?o.z+o.d+.004:o.z-.004, n=[0,0,front], steps=32;
  function ring(r0,r1,col,mat,depth){
   for(let j=0;j<steps;j++){
    const a=2*Math.PI*j/steps,b=2*Math.PI*(j+1)/steps;
-   const p=(r,t)=>[cx+r*Math.cos(t),cy+r*Math.sin(t),z-depth];
+   const p=(r,t)=>[cx+r*Math.cos(t),cy+r*Math.sin(t),z+front*depth];
    quad(opaque,[p(r0,a),p(r1,a),p(r1,b),p(r0,b)],n,col,mat);
   }
  }
@@ -153,12 +153,8 @@ function laundryDoor(o){
 for(let o of MODEL.objects)if(o.visible===true){
  const centerCloset=(/^Master closet [AC] (hanging garment|brass hanging rail)$/.test(o.name) && o.x>.95 && o.x<1.75);
  if(centerCloset)continue; // Center bays contain drawers and folded storage.
- if(o.name==='Laundry door fascia')laundryDoor(o);else meshBox(o);
+ if(o.name==='Laundry door fascia'||o.name==='Main laundry door fascia')laundryDoor(o);else meshBox(o);
 }
-// The centered display and seams distinguish the washer and dryer within the same tower.
-meshBox({name:'Laundry center controls',level:0,role:'detail',material:'dark',x:4.91,y:-2.835,z:10.959,w:.46,h:.068,d:.012});
-for(let i=0;i<4;i++)meshBox({name:'Laundry control button',level:0,role:'detail',material:'white',x:4.95+i*.045,y:-2.81,z:10.955,w:.018,h:.014,d:.004});
-meshBox({name:'Laundry control display',level:0,role:'detail',material:'glassdark',x:5.17,y:-2.823,z:10.954,w:.13,h:.035,d:.004});
 // Open white wardrobe center bays, inspired by the selected closet study.
 for(const side of ['A','C']){
  const face=side==='A'?.565:1.825, shelfZ=side==='A'?.06:1.89;

@@ -2,6 +2,67 @@ const MODEL=%%model.json%%;
 // Room arrivals sit back from the joinery to give a usable view of the room.
 Object.assign(MODEL.levels[0].rooms.find(r=>r.name==='Laundry room'),{x:5.15,z:9.40,yaw:0});
 Object.assign(MODEL.levels[3].rooms.find(r=>r.name==='Terrace-side closet'),{x:2.45,z:1.20,yaw:-Math.PI/2});
+// The main laundry is the small service room on the children's floor.
+const formerLaundry=MODEL.levels[0].rooms.find(r=>r.name==='Laundry room');
+Object.assign(formerLaundry,{name:'Basement service',detail:'Optional future service area; no main laundry machine shown.'});
+const mainLaundry=MODEL.levels[2].rooms.find(r=>r.name==='Service / storage');
+Object.assign(mainLaundry,{name:'Laundry room',x:2.31,z:6.03,yaw:2.65,detail:'Main laundry in the former service room. Machine and storage are provisional pending field measurement.'});
+MODEL.levels[2].areas.find(a=>a.name==='Service').name='Laundry';
+for(const o of MODEL.objects){
+ if(o.level===0&&(o.name==='LG WashTower WT40 in laundry joinery'||o.name==='Laundry door fascia'))o.visible=false;
+ if(o.name==='Short kitchen-side wall at entry'){o.visible=false;o.collide=false;}
+}
+// Plan-based short kitchen return, perpendicular to the outside wall, forms the foyer.
+MODEL.objects.push({name:'Foyer kitchen-side return',level:1,role:'wall',status:'proposed',material:'limewash',x:0,y:0,z:3.30,w:.96,h:2.70,d:.12,visible:true,collide:true});
+const addLaundry=(name,x,y,z,w,h,d,material,role='detail',collide=false)=>
+ MODEL.objects.push({name,level:2,role,status:'illustrative',material,x,y,z,w,h,d,visible:true,collide});
+// Located on the service-room wall indicated by the first-floor drawing; fit is provisional.
+addLaundry('Main laundry WashTower',2.56,3.15,4.70,.66,1.655,.60,'white','furniture',true);
+for(const y of [3.37,4.24])addLaundry('Main laundry door fascia',2.65,y,5.30,.48,.38,.02,'dark');
+addLaundry('Main laundry control panel',2.64,3.965,5.323,.46,.068,.012,'dark');
+for(let i=0;i<4;i++)addLaundry('Main laundry control button',2.68+i*.045,3.99,5.337,.018,.014,.004,'white');
+addLaundry('Main laundry control display',2.90,3.977,5.337,.13,.035,.004,'glassdark');
+addLaundry('Main laundry tall cabinet',1.95,3.15,4.70,.48,2.18,.56,'cabinetCream','furniture',true);
+for(const x of [1.97,2.20]){
+ addLaundry('Main laundry cabinet front',x,3.22,5.261,.21,2.04,.018,'cabinetCream');
+ addLaundry('Main laundry cabinet pull',x+.16,4.14,5.281,.014,.13,.012,'brass');
+}
+addLaundry('Main laundry overhead cabinet',2.55,4.84,4.70,.68,.40,.60,'cabinetCream');
+addLaundry('Main laundry overhead front',2.57,4.85,5.302,.64,.38,.018,'cabinetCream');
+addLaundry('Main laundry overhead pull',2.84,5.03,5.322,.10,.018,.012,'brass');
+// Preserve fitted wardrobe envelopes; keep floor space in front and at the entries.
+for(const o of MODEL.objects){
+ if(o.level!==2)continue;
+ if(o.name.startsWith('Bedroom 3 ')&&(o.name.includes('twin')||o.name.includes('headboard'))){o.x+=1.05;o.z-=.48;}
+ if(o.name.startsWith('Bedroom 4 ')&&(o.name.includes('twin')||o.name.includes('headboard'))){o.x-=.20;o.z-=.82;}
+ if(o.name.startsWith('Bedroom 4 desk '))o.x-=.88;
+ if(o.name.startsWith('Bedroom 3 desk '))o.x-=.77;
+ if(o.name.startsWith('Bedroom 5 ')&&(o.name.includes('twin')||o.name.includes('headboard')))o.x+=.66;
+ if(o.name.startsWith('Infill bedroom desk chair '))o.z-=1.18;
+ // These two wardrobe runs are against the back walls; their doors face into the room.
+ if(/^Bedroom [34] matching wardrobe .* front$/.test(o.name))o.z-=.57;
+ if(/^Bedroom [34] matching wardrobe .* pull$/.test(o.name))o.z-=.62;
+ if(o.name.endsWith('twin bed oak platform')||o.name.endsWith('desk oak top')||o.name.endsWith('desk chair seat'))o.collide=true;
+}
+Object.assign(MODEL.levels[2].rooms.find(r=>r.name==='Bedroom 3'),{x:4.98,z:2.76,yaw:1.2});
+Object.assign(MODEL.levels[2].rooms.find(r=>r.name==='Bedroom 5'),{x:2.78,z:8.25,yaw:-1.1});
+Object.assign(MODEL.levels[2].rooms.find(r=>r.name==='Infill bedroom'),{x:6.39,z:7.86,yaw:-1.1});
+// Keep desk-chair legs under their respective seats; bedroom placement remains provisional.
+for(const o of MODEL.objects){
+ if(o.level===2&&o.name.endsWith('desk chair leg')){
+  const seat=MODEL.objects.find(q=>q.level===2&&q.name===o.name.replace('desk chair leg','desk chair seat'));
+  if(seat)o.x=o.x<seat.x?seat.x+.02:seat.x+seat.w-.055;
+ }
+ if(o.level===2&&o.name.endsWith('twin duvet')&&o.w>o.d){o.x+=.37;o.w-=.40;o.z-=.34;o.d=.83;}
+}
+// The fifth bedroom's return has room for a desk without blocking the en-suite,
+// wardrobe or balcony. Rotate the entire desk/chair group together.
+for(const o of MODEL.objects){
+ if(o.level===2&&o.name.startsWith('Bedroom 5 desk ')){
+  const x=o.x,z=o.z,w=o.w,d=o.d;
+  o.x=4.32-(z-6.63+d);o.z=7.85+(x-1.92);o.w=d;o.d=w;
+ }
+}
 // Rebuild the corrected backsplash after its superseded tall mesh is removed.
 MODEL.objects.find(o=>o.name==='Warm off-white backsplash').visible=true;
 // The far wardrobe's back and garments belong inside its case, facing the aisle.
