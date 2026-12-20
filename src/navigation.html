@@ -64,6 +64,21 @@ for(const o of MODEL.objects){
   o.x=4.32-(z-6.63+d);o.z=7.85+(x-1.92);o.w=d;o.d=w;
  }
 }
+// Infill room: turn the fitted wardrobe onto the stair-adjoining (north) wall,
+ // with the twin headboard against the opposite wall and desk on the east wall.
+ // Transform all fronts, handles, bed/trundle parts and desk/chair together.
+for(const o of MODEL.objects){
+ if(o.level!==2)continue;
+ const {x,z,w,d}=o;
+ if(o.name==='Planned infill bedroom full-height wardrobe carcass'||/^Infill bedroom wardrobe /.test(o.name)){
+  o.x=4.45+(z-5.55);o.z=5.505+(7.55-x-w);o.w=d;o.d=w;
+ }else if(o.name.startsWith('Infill bedroom desk ')){
+  o.x=7.52+(z-9.27);o.z=6.48+(x-5.28);o.w=d;o.d=w;
+ }else if(o.name.startsWith('Infill bedroom ')&&(o.name.includes('twin')||o.name.includes('headboard'))){
+  o.x=x-.37;o.z=9.34-(z-5.64+d);
+ }
+}
+Object.assign(MODEL.levels[2].rooms.find(r=>r.name==='Infill bedroom'),{x:6.05,z:7.95,yaw:2.91});
 // Rebuild the corrected backsplash after its superseded tall mesh is removed.
 MODEL.objects.find(o=>o.name==='Warm off-white backsplash').visible=true;
 // The far wardrobe's back and garments belong inside its case, facing the aisle.

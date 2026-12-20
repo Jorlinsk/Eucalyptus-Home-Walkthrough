@@ -1,6 +1,6 @@
 // A single room picker spans all four floors, along with a continuous guided tour.
 let tour=null;
-const tourNames=[['Playroom','Mudroom','Guest bedroom','Under-stair storage'],['Kitchen','Coffee nook','Living / dining overview','Dining & library','Main terrace'],['Bedroom 3','Bedroom 4','Bedroom 5','Infill bedroom'],['Master bedroom','Terrace-side closet','Master bathroom','Office','Attic terrace']];
+const tourNames=[['Playroom','Mudroom','Guest bedroom','Under-stair storage'],['Foyer','Kitchen','Coffee nook','Living / dining overview','Dining & library','Main terrace'],['Bedroom 3','Bedroom 4','Bedroom 5','Laundry room','Infill bedroom'],['Master bedroom','Terrace-side closet','Master bathroom','Office','Attic terrace']];
 function cancelTour(stopCurrent=false){if(!tour)return;tour=null;dirty=true;$('tour').textContent='Tour';$('tour').classList.remove('active');if(stopCurrent&&walking)stop();}
 function goRoom(i,j){cancelTour();if(walking)stop('');if(floor!==i)setFloor(i);let r=MODEL.levels[i]?.rooms[j];if(!r)return false;mapOpen=false;$('mapPanel').hidden=true;return walkTo(r.x,r.z,r.name,r.yaw);}
 function initDestinations(){
