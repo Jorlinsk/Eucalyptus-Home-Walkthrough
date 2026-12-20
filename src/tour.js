@@ -40,6 +40,44 @@ function tapFloor(x,y,quiet=false){
 
 function mult(a,b){let m=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)m[j*4+i]+=a[k*4+i]*b[j*4+k];return m}
 function projection(fov,aspect,near,far){let f=1/Math.tan(fov/2),q=1/(near-far);return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*q,-1,0,0,2*far*near*q,0])}
-function view(){let t=renderEye.yaw,p=renderEye.pitch,f=[Math.sin(t)*Math.cos(p),Math.sin(p),Math.cos(t)*Math.cos(p)],s=[-Math.cos(t),0,Math.sin(t)],u=cross(s,f),pos=[renderEye.x,renderEye.y,renderEye.z],dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0);return new Float32Array([s[0],u[0],-f[0],0,s[1],u[1],-f[1],0,s[2],u[2],-f[2],0,-dot(s,pos),-dot(u,pos),dot(f,pos),1])}
+function view(eye=renderEye){let t=eye.yaw,p=eye.pitch,f=[Math.sin(t)*Math.cos(p),Math.sin(p),Math.cos(t)*Math.cos(p)],s=[-Math.cos(t),0,Math.sin(t)],u=cross(s,f),pos=[eye.x,eye.y,eye.z],dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0);return new Float32Array([s[0],u[0],-f[0],0,s[1],u[1],-f[1],0,s[2],u[2],-f[2],0,-dot(s,pos),-dot(u,pos),dot(f,pos),1])}
 function resize(){let rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,innerWidth<800?1.5:1.7),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;dirty=true}gl.viewport(0,0,w,h)}
-function render(dt=.035){resize();calcRenderEye(dt);gl.clearColor(...(evening?[.23,.31,.42,1]:[.80,.86,.89,1]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let aspect=canvas.width/canvas.height;let vertical=viewMode==="eye"?(aspect<1?Math.min(1.50,1.18/aspect):1.10):(aspect<1?1.55:1.22);gl.uniformMatrix4fv(loc.uVP,false,mult(projection(vertical,aspect,.035,100),view()));gl.uniform3f(loc.uEye,renderEye.x,renderEye.y,renderEye.z);gl.uniform1f(loc.uEvening,evening?1:0);gl.uniform4f(loc.uPerson,camera.x,camera.y-1.64,camera.z,avatarShown?1:0);gl.uniform1f(loc.uGlass,0);gl.disable(gl.BLEND);gl.depthMask(true);drawMesh(solids);drawMesh(visuals);drawAvatar();gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(loc.uGlass,1);drawMesh(glazes);gl.depthMask(true);gl.disable(gl.BLEND);dirty=false;}
+// A small, room-local planar reflection; one extra pass only while near the closet.
+let closetReflection=null,closetReflectionFailed=false,mirrorActive=false;
+function makeClosetReflection(){
+ const size=256,tex=gl.createTexture(),dummy=gl.createTexture(),fb=gl.createFramebuffer(),depth=gl.createRenderbuffer();
+ gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tex);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
+ for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+ gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,size,size);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
+ const good=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindRenderbuffer(gl.RENDERBUFFER,null);
+ gl.bindTexture(gl.TEXTURE_2D,dummy);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+ gl.activeTexture(gl.TEXTURE0);
+ if(!good){gl.deleteFramebuffer(fb);gl.deleteRenderbuffer(depth);gl.deleteTexture(tex);gl.deleteTexture(dummy);closetReflectionFailed=true;return null;}
+ gl.uniform1i(loc.uMirrorTex,2);return {size,tex,dummy,fb,depth,matrix:null,last:-Infinity};
+}
+function renderClosetReflection(vertical,aspect){
+ const near=floor===3&&renderEye.x>.05&&renderEye.x<3.1&&renderEye.z>.25&&renderEye.z<2.35;
+ if(!near){mirrorActive=false;gl.uniform1f(loc.uMirrorEnabled,0);return;}
+ let m=closetReflection;if(!m&&!closetReflectionFailed)m=closetReflection=makeClosetReflection();
+ if(!m){gl.uniform1f(loc.uMirrorEnabled,0);return;}
+ let now=performance.now();
+ if(!mirrorActive||now-m.last>65){
+  const eye={...renderEye,x:.10-renderEye.x,yaw:-renderEye.yaw};
+  m.matrix=mult(projection(vertical,aspect,.035,100),view(eye));m.last=now;
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,m.dummy);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,m.fb);gl.viewport(0,0,m.size,m.size);
+  gl.clearColor(...(evening?[.23,.31,.42,1]:[.80,.86,.89,1]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.uniform1f(loc.uMirrorPass,1);gl.uniform1f(loc.uMirrorEnabled,0);gl.uniformMatrix4fv(loc.uVP,false,m.matrix);
+  gl.uniform3f(loc.uEye,eye.x,eye.y,eye.z);gl.uniform1f(loc.uEvening,evening?1:0);gl.uniform4f(loc.uPerson,0,0,0,0);gl.uniform1f(loc.uGlass,0);
+  gl.disable(gl.BLEND);gl.depthMask(true);drawMesh(solids);drawMesh(visuals);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);gl.uniform1f(loc.uMirrorPass,0);
+ }
+ gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,m.tex);gl.activeTexture(gl.TEXTURE0);
+ gl.uniformMatrix4fv(loc.uMirrorVP,false,m.matrix);gl.uniform1f(loc.uMirrorEnabled,1);mirrorActive=true;
+}
+function render(dt=.035){resize();calcRenderEye(dt);let aspect=canvas.width/canvas.height;let vertical=viewMode==="eye"?(aspect<1?Math.min(1.50,1.18/aspect):1.10):(aspect<1?1.55:1.22);renderClosetReflection(vertical,aspect);gl.clearColor(...(evening?[.23,.31,.42,1]:[.80,.86,.89,1]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(loc.uVP,false,mult(projection(vertical,aspect,.035,100),view()));gl.uniform3f(loc.uEye,renderEye.x,renderEye.y,renderEye.z);gl.uniform1f(loc.uEvening,evening?1:0);gl.uniform4f(loc.uPerson,camera.x,camera.y-1.64,camera.z,avatarShown?1:0);gl.uniform1f(loc.uGlass,0);gl.disable(gl.BLEND);gl.depthMask(true);drawMesh(solids);drawMesh(visuals);drawAvatar();gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(loc.uGlass,1);drawMesh(glazes);gl.depthMask(true);gl.disable(gl.BLEND);dirty=false;}

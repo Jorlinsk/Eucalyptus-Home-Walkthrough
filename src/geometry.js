@@ -144,7 +144,7 @@ function laundryDoor(o){
    quad(opaque,[p(r0,a),p(r1,a),p(r1,b),p(r0,b)],n,col,mat);
   }
  }
- const radius=Math.min(o.w,o.h)*.47;
+ const radius=Math.min(o.w,o.h)*.54;
  ring(0,radius,[.66,.67,.65],4,0);
  ring(0,radius*.79,[.12,.15,.16],4,.002);
  ring(0,radius*.61,[.20,.24,.24],14,.004);
@@ -155,9 +155,14 @@ for(let o of MODEL.objects)if(o.visible===true){
  if(centerCloset)continue; // Center bays contain drawers and folded storage.
  if(o.name==='Laundry door fascia')laundryDoor(o);else meshBox(o);
 }
+// The centered display and seams distinguish the washer and dryer within the same tower.
+meshBox({name:'Laundry center controls',level:0,role:'detail',material:'dark',x:4.91,y:-2.835,z:10.959,w:.46,h:.068,d:.012});
+for(let i=0;i<4;i++)meshBox({name:'Laundry control button',level:0,role:'detail',material:'white',x:4.95+i*.045,y:-2.81,z:10.955,w:.018,h:.014,d:.004});
+meshBox({name:'Laundry control display',level:0,role:'detail',material:'glassdark',x:5.17,y:-2.823,z:10.954,w:.13,h:.035,d:.004});
 // Open white wardrobe center bays, inspired by the selected closet study.
 for(const side of ['A','C']){
  const face=side==='A'?.565:1.825, shelfZ=side==='A'?.06:1.89;
+ for(const x of [.15,.96,1.79])meshBox({name:'Closet warm shelf lighting',level:3,role:'detail',material:'light',x,y:8.39,z:side==='A'?.43:1.94,w:.69,h:.012,d:.018});
  for(let i=0;i<4;i++){
   const y=6.32+i*.235;
   meshBox({name:'Closet drawer',level:3,role:'furniture',material:'cabinetCream',x:.965,y,z:face,w:.75,h:.218,d:.02});

@@ -33,9 +33,28 @@ with sync_playwright() as pw:
                 resetFollow();
                 render();
                 if(gl.isContextLost() || gl.getError()) throw Error('WebGL error');
+                if(i===3 && (!mirrorActive || !closetReflection || !closetReflection.matrix)) throw Error('Closet reflection unavailable');
                 return canvas.toDataURL('image/jpeg',.9).split(',')[1];
             }""", [level, name, yaw])
             (out / f"{width}-{name}-{view}.jpg").write_bytes(base64.b64decode(image))
+    # Check the actual reflection texture changes as the viewer moves, then releases
+    # its special render path outside the closet.
+    page.evaluate("""() => {
+        const read = () => {
+            const pixels = new Uint8Array(closetReflection.size * closetReflection.size * 4);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, closetReflection.fb);
+            gl.readPixels(0,0,closetReflection.size,closetReflection.size,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+            gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+            return pixels;
+        };
+        const before=read();
+        camera.z+=.18; if(!nav.valid(3,camera.x,camera.z)) throw Error('Reflection test pose blocked');
+        closetReflection.last=-Infinity; resetFollow(); render();
+        const after=read(); let delta=0;
+        for(let i=0;i<before.length;i+=16) delta+=Math.abs(before[i]-after[i]);
+        if(delta<1000 || gl.getError()) throw Error('Reflection did not respond to viewpoint');
+        setFloor(0); render(); if(mirrorActive || gl.getError()) throw Error('Reflection not disabled outside closet');
+    }""")
     browser.close()
 if errors:
     raise RuntimeError(errors)

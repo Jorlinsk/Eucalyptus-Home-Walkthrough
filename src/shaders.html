@@ -14,7 +14,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 vPos;varying vec3 vNorm;varying vec3 vCol;varying float vMat;varying float vAO;varying vec2 vLight;uniform vec3 uEye;uniform float uGlass;uniform float uEvening;uniform vec4 uPerson;uniform sampler2D uMaterialTex;uniform sampler2D uShadowMap;uniform mat4 uLightVP;uniform vec3 uSunDir;uniform float uHasShadow;uniform float uShadowTexel;
+varying vec3 vPos;varying vec3 vNorm;varying vec3 vCol;varying float vMat;varying float vAO;varying vec2 vLight;uniform vec3 uEye;uniform float uGlass;uniform float uEvening;uniform vec4 uPerson;uniform sampler2D uMaterialTex;uniform sampler2D uShadowMap;uniform sampler2D uMirrorTex;uniform mat4 uMirrorVP;uniform float uMirrorPass;uniform float uMirrorEnabled;uniform mat4 uLightVP;uniform vec3 uSunDir;uniform float uHasShadow;uniform float uShadowTexel;
 float hash(vec2 q){q=fract(q*vec2(.1031,.1030));q+=dot(q,q.yx+33.33);return fract(q.x*q.y*38.79);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 p){return .57*noise(p)+.27*noise(p*2.07)+.11*noise(p*4.13)+.05*noise(p*8.2);}
@@ -35,6 +35,8 @@ float floorBox(vec2 p,vec2 c,vec2 r,float fade){
  return 1.-smoothstep(0.,fade,length(q));
 }
 void main(){
+ // Clip objects behind the closet mirror in the reflection pass; avoid recursion.
+ if(uMirrorPass>.5&&(vPos.x<.049||(vMat>13.5&&vMat<14.5&&vPos.x<.06&&vPos.y>6.8&&vPos.y<8.4&&vPos.z>.6&&vPos.z<1.8)))discard;
  vec3 n=normalize(vNorm),e=normalize(uEye-vPos),col=vCol;float a=1.,rough=.86,metal=0.,em=0.;
  vec2 uv=abs(n.y)>.65?vPos.xz:(abs(n.x)>.55?vPos.zy:vPos.xy);
  float f=fbm(uv*5.),micro=noise(uv*62.),grout,grain;float id=vMat;
@@ -130,6 +132,12 @@ void main(){
    }
   }
  }
+ // Restrained warm light from the closet's shelf strips, confined to the two wardrobe runs.
+ if(vPos.y>6.3&&vPos.y<8.43&&vPos.x>.09&&vPos.x<2.60&&vPos.z>0.&&vPos.z<2.40){
+  float dz=min(abs(vPos.z-.45),abs(vPos.z-1.95));
+  float pool=exp(-1.9*max(0.,8.40-vPos.y))*exp(-3.2*dz);
+  localSpill+=vec3(1.0,.74,.47)*pool*mix(.24,.34,uEvening);
+ }
  float spec=pow(max(0.,dot(n,normalize(e+normalize(vec3(-.43,.83,-.33))))),mix(58.,8.,rough));
  float grazing=1.-clamp(dot(n,e),0.,1.);
  float rim=grazing*grazing*grazing*grazing;
@@ -171,8 +179,13 @@ void main(){
  vec3 outcol=pow(mapped,vec3(.4545));
  outcol=mix(outcol,col,em);
  if(id>5.5&&id<6.5)outcol=vec3(1.,.89,.71);
+ // The terrace-side closet mirror samples a clipped, reflected view of the room.
+ if(uMirrorEnabled>.5&&uMirrorPass<.5&&id>13.5&&id<14.5&&vPos.x<.061&&vPos.y>6.8&&vPos.y<8.4&&vPos.z>.6&&vPos.z<1.8&&n.x>.5){
+  vec4 q=uMirrorVP*vec4(vPos,1.);vec2 m=q.xy/q.w*.5+.5;
+  if(q.w>0.&&m.x>=0.&&m.x<=1.&&m.y>=0.&&m.y<=1.)outcol=mix(texture2D(uMirrorTex,m).rgb,vec3(.86,.84,.80),.035);
+ }
  float fog=clamp((length(vPos-uEye)-16.)/40.,0.,.5);outcol=mix(outcol,mix(vec3(.81,.85,.86),vec3(.27,.34,.44),uEvening),fog);
  gl_FragColor=vec4(clamp(outcol,0.,1.),a);
 }`;
 const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))fail(gl.getProgramInfoLog(program));gl.useProgram(program);
-const loc={};for(let [name,k] of [['aPos','a'],['aNorm','a'],['aCol','a'],['aMat','a'],['aAO','a'],['aLight','a'],['uVP','u'],['uEye','u'],['uGlass','u'],['uEvening','u'],['uPerson','u'],['uMaterialTex','u'],['uShadowMap','u'],['uLightVP','u'],['uSunDir','u'],['uHasShadow','u'],['uShadowTexel','u']])loc[name]=k==='a'?gl.getAttribLocation(program,name):gl.getUniformLocation(program,name);
+const loc={};for(let [name,k] of [['aPos','a'],['aNorm','a'],['aCol','a'],['aMat','a'],['aAO','a'],['aLight','a'],['uVP','u'],['uEye','u'],['uGlass','u'],['uEvening','u'],['uPerson','u'],['uMaterialTex','u'],['uShadowMap','u'],['uMirrorTex','u'],['uMirrorVP','u'],['uMirrorPass','u'],['uMirrorEnabled','u'],['uLightVP','u'],['uSunDir','u'],['uHasShadow','u'],['uShadowTexel','u']])loc[name]=k==='a'?gl.getAttribLocation(program,name):gl.getUniformLocation(program,name);
